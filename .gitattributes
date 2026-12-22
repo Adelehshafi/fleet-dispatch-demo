@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.woff2 binary
+index.html linguist-generated
+data/city.json linguist-generated

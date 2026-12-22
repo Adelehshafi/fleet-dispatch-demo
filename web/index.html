@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>FleetFlow، توزیع سفارش و ردیابی لحظه‌ای ناوگان (نمونه)</title>
+    <meta name="description" content="نمونهٔ سامانهٔ توزیع سفارش: تخصیص خودکار سفیر، مسیریابی روی خیابان‌های واقعی تهران، ردیابی زنده و نمای مشتری." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0b1322" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="fa_IR" />
+    <meta property="og:title" content="FleetFlow، توزیع سفارش و ردیابی لحظه‌ای ناوگان" />
+    <meta property="og:description" content="تخصیص خودکار سفیر و ردیابی زنده روی خیابان‌های واقعی تهران. نمونهٔ شبیه‌سازی‌شده." />
+    <meta property="og:url" content="https://adelehshafi.github.io/fleet-dispatch-demo/" />
+    <meta property="og:image" content="https://adelehshafi.github.io/fleet-dispatch-demo/docs/preview.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1322'/%3E%3Cpath d='M7 23 13 11l6 8 6-11' fill='none' stroke='%2334e0a1' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='8' r='3' fill='%23eaf0fb'/%3E%3C/svg%3E" />
+    <style>
+      body { margin: 0; background: #0b1322; }
+      #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 18px; justify-items: center; color: #9fb0cd; font: 500 15px/1.8 Vazirmatn, Tahoma, sans-serif; }
+      #loading path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.6s ease-in-out infinite; }
+      @keyframes draw { 60%, 100% { stroke-dashoffset: 0; } }
+      @media (prefers-reduced-motion: reduce) { #loading path { animation: none; stroke-dashoffset: 0; } }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div id="loading" role="status">
+        <svg width="72" height="56" viewBox="0 0 72 56" fill="none" aria-hidden="true"><path pathLength="1" d="M6 48 22 16l16 22L64 8" stroke="#34e0a1" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span>خیابان‌های تهران آماده می‌شوند</span>
+      </div>
+    </div>
+    <noscript>برای دیدن این نمونه، جاوااسکریپت مرورگر باید روشن باشد.</noscript>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
