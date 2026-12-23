@@ -34,8 +34,11 @@
 }
 
 @layer base {
-  html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  /* The way the page reads: 1 to the right, -1 to the left. */
+  html { --way: 1; color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+  html[dir="rtl"] { --way: -1; }
   body { background: var(--color-night); color: var(--color-ink); font: 400 0.875rem/1.75 var(--font-sans); overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+  html[lang="en"] body { line-height: 1.65; }
   button:not(:disabled), summary, select { cursor: pointer; }
   button { touch-action: manipulation; }
   :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
@@ -97,10 +100,10 @@
   .vehicle-alert { position: absolute; inset-block-start: -7px; inset-inline-end: -7px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 99px; background: var(--color-urgent); color: #2a0509; font-weight: 800; font-size: 12px; line-height: 1; }
   .pulse { position: absolute; inset: -2px; border-radius: 99px; border: 2px solid var(--tone); animation: pulse 1.8s var(--ease-out) infinite; }
   @keyframes pulse { to { transform: scale(2.1); opacity: 0; } }
-  .tip { position: absolute; inset-block-end: calc(100% + 14px); inset-inline-start: 50%; translate: 50%; width: max-content; max-width: 250px; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--color-panel); border: 1px solid var(--color-line); box-shadow: 0 14px 30px -10px #000; pointer-events: none; }
+  .tip { position: absolute; inset-block-end: calc(100% + 14px); inset-inline-start: 50%; translate: calc(var(--way) * -50%); width: max-content; max-width: 250px; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--color-panel); border: 1px solid var(--color-line); box-shadow: 0 14px 30px -10px #000; pointer-events: none; }
 
   .mark { width: 14px; height: 14px; border-radius: 99px; border: 3px solid var(--tone); background: var(--color-night); }
-  .mark-label { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 50%; translate: 50%; white-space: nowrap; padding: 0 0.5rem; border-radius: 8px; background: var(--color-panel); border: 1px solid var(--tone); font-size: 0.75rem; }
+  .mark-label { position: absolute; inset-block-start: calc(100% + 4px); inset-inline-start: 50%; translate: calc(var(--way) * -50%); white-space: nowrap; padding: 0 0.5rem; border-radius: 8px; background: var(--color-panel); border: 1px solid var(--tone); font-size: 0.75rem; }
 
   /* ---------- the customer's phone lives in daylight ---------- */
   .daylight { color-scheme: light; background: #f4f6fa; color: #17233b; --color-ink: #17233b; --color-soft: #3d4c69; --color-muted: #56657f; --color-line: #d5dce8; --color-raised: #e9edf5; --color-panel: #ffffff; --color-night: #ffffff; }

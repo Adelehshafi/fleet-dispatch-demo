@@ -33,15 +33,15 @@ test("in the tunnel the guess stays closer than a frozen map or a straight line"
     error = { ours: away(guess), frozen: mark("frozen"), straight: mark("straight"), radius: guess.radius };
   });
   assert.ok(error.ours < error.straight && error.straight < error.frozen && error.ours < error.radius, JSON.stringify(error));
-  assert.match(run.ours!, /متر خطا داشت/);
+  assert.match(run.ours!, /it was off by .* k?m\./);
 });
 
 test("a cancelled parcel turns round at once", () => { assert.deepEqual(codes(play("cancel")), ["200"]); });
 
 test("a closed road is reported to the customer before the promise breaks", () => {
   const run = play("jam");
-  assert.ok(run.steps.some((step) => step.text.startsWith("پیامک مشتری")));
-  assert.ok(run.ours!.includes("قبل از وقت قول"));
+  assert.ok(run.steps.some((step) => step.text.startsWith("Text message to the customer")));
+  assert.ok(run.ours!.includes("before the promised time"));
 });
 
 test("pressing «delivered» on the way does not work, the right code at the door does", () => { assert.deepEqual(codes(play("fraud")), ["422", "422", "200"]); });

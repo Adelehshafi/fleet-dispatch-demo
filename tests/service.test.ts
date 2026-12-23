@@ -11,7 +11,7 @@ function still() {
   const here = world();
   here.maxWaiting = 0;
   const [bike, truck] = ["bike", "truck"].map((kind) => [...here.service.couriers.values()].find((courier) => courier.profile.kind === kind)!);
-  const order = (change: object = {}): Order => here.add({ shop: "فروشگاه", hub: "HUB-VA", to: here.doorNear(51.42, 35.772), priority: "normal", units: 1, ...change });
+  const order = (change: object = {}): Order => here.add({ shop: "Store", hub: "HUB-VA", to: here.doorNear(51.42, 35.772), priority: "normal", units: 1, ...change });
   const deliver = (item: Order, change: object = {}) =>
     here.service.deliver({ order: item.id, courier: item.courier!, code: item.code, lng: item.to.lng, lat: item.to.lat, accuracy: 9, key: `${item.id}/1`, ...change }, here.now);
   const onBoard = () => {
@@ -116,10 +116,9 @@ test("the customer's code never gets into the log", () => {
   const entries: LogEntry[] = [];
   service.listen((entry) => entries.push(entry));
   const { code } = onBoard();
-  const persian = [...code].map((digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]).join("");
   const text = JSON.stringify(entries);
-  assert.ok(text.includes("کد تحویل"));
-  assert.ok(!text.includes(persian) && !text.includes(`"${code}"`));
+  assert.ok(text.includes("Delivery code"));
+  assert.ok(!text.includes(`code: ${code}`) && !text.includes(`"${code}"`));
 });
 
 test("an hour of work: every order is somewhere, promises hold, and guesses are close", () => {

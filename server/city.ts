@@ -1,12 +1,14 @@
 import { readFile } from "node:fs/promises";
-import { readCity, type City, type CityFile } from "../core/city.ts";
+import { readCity, type City, type CityFile, type EnglishNames } from "../core/city.ts";
 import { Network, rushHour } from "../core/network.ts";
 import type { CourierProfile, Hub } from "../core/types.ts";
 import { BODY, COURIERS, HUBS } from "../sim/names.ts";
 import { sampleIban } from "../sim/world.ts";
 
+const read = async (file: string): Promise<unknown> => JSON.parse(await readFile(new URL(`../data/${file}`, import.meta.url), "utf8"));
+
 export async function loadCity(): Promise<City> {
-  return readCity(JSON.parse(await readFile(new URL("../data/city.json", import.meta.url), "utf8")) as CityFile);
+  return readCity((await read("city.json")) as CityFile, (await read("names-en.json")) as EnglishNames);
 }
 
 /** The same hubs and couriers as on the page. */

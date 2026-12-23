@@ -7,6 +7,7 @@ import type { Answer, CourierProfile, Hub, LogEntry } from "../core/types.ts";
 import { verify, type Claims, type Role } from "./auth.ts";
 import { BadInput, fields, newOrder, number, packet, text } from "./input.ts";
 import { Store } from "./store.ts";
+import { T } from "../core/lang.ts";
 
 const BODY_LIMIT = 64 * 1024;
 const PING_EVERY = 20_000;
@@ -110,7 +111,7 @@ export class FleetApp {
     };
     try {
       const claims = this.who(request);
-      if (!claims) throw new Refused(401, "ورود لازم است.");
+      if (!claims) throw new Refused(401, T("Please sign in.", "ورود لازم است."));
       const result = this.route(request.method ?? "GET", new URL(request.url ?? "/", "http://fleet").pathname, claims, request.method === "POST" ? await body(request) : {});
       this.keep();
       reply(200, result);
@@ -119,7 +120,7 @@ export class FleetApp {
       else if (error instanceof BadInput) reply(422, { reason: error.message });
       else {
         console.error(error);
-        reply(500, { reason: "خطایی در سرور رخ داد." });
+        reply(500, { reason: T("Something went wrong on the server.", "خطایی در سرور رخ داد.") });
       }
     }
   }
@@ -127,7 +128,7 @@ export class FleetApp {
   private route(method: string, path: string, claims: Claims, input: Record<string, unknown>): unknown {
     const { service } = this;
     const now = this.now();
-    const only = (role: Role) => { if (claims.role !== role) throw new Refused(403, "این کار برای شما مجاز نیست."); };
+    const only = (role: Role) => { if (claims.role !== role) throw new Refused(403, T("You are not allowed to do this.", "این کار برای شما مجاز نیست.")); };
     const settle = <T>(answer: Answer<T>): Answer<T> => {
       if (!answer.ok) throw new Refused(answer.status, answer.reason);
       return answer;
@@ -144,7 +145,7 @@ export class FleetApp {
     if (method === "POST" && path === "/v1/orders") {
       only("dispatcher");
       const { lng, lat, label, ...order } = newOrder(input, now);
-      if (!service.hubs.some((hub) => hub.id === order.hub)) throw new BadInput("این انبار وجود ندارد.");
+      if (!service.hubs.some((hub) => hub.id === order.hub)) throw new BadInput(T("This hub does not exist.", "این انبار وجود ندارد."));
       const node = service.network.nearest(lng, lat);
       return withoutCode(service.addOrder({ ...order, to: { node, lng, lat, label }, code: String(randomInt(10_000)).padStart(4, "0") }, now));
     }
@@ -182,7 +183,7 @@ export class FleetApp {
       service.handBack(claims.sub, now);
       return { ok: true };
     }
-    throw new Refused(404, "این نشانی وجود ندارد.");
+    throw new Refused(404, T("This address does not exist.", "این نشانی وجود ندارد."));
   }
 
   private fleet() {
@@ -237,7 +238,7 @@ export class FleetApp {
         }
         this.send(client, { type: "ack", seq: Math.max(...list.map((item) => item.seq)) });
       } catch (error) {
-        this.send(client, { type: "error", reason: error instanceof BadInput ? error.message : "پیام خوانده نشد." });
+        this.send(client, { type: "error", reason: error instanceof BadInput ? error.message : T("The message could not be read.", "پیام خوانده نشد.") });
       }
     });
   }
@@ -300,13 +301,13 @@ async function body(request: IncomingMessage): Promise<Record<string, unknown>> 
   let size = 0;
   for await (const part of request) {
     size += (part as Buffer).length;
-    if (size > BODY_LIMIT) throw new Refused(413, "درخواست بیش از اندازه بزرگ است.");
+    if (size > BODY_LIMIT) throw new Refused(413, T("The request is too large.", "درخواست بیش از اندازه بزرگ است."));
     parts.push(part as Buffer);
   }
   if (size === 0) return {};
   try {
     return fields(JSON.parse(Buffer.concat(parts).toString()));
   } catch (error) {
-    throw error instanceof BadInput ? error : new BadInput("بدنهٔ درخواست JSON درستی نیست.");
+    throw error instanceof BadInput ? error : new BadInput(T("The request body is not valid JSON.", "بدنهٔ درخواست JSON درستی نیست."));
   }
 }

@@ -3,7 +3,8 @@ import { DROP_SECONDS, PICKUP_SECONDS, compare, insert, insertStop, score, solve
 import { nearestNeighbour } from "./legacy.ts";
 import { junctionAhead, secondsTo, type Network } from "./network.ts";
 import { emptyTally, type Tally } from "./payout.ts";
-import { clock, faDigits, km, minutes, orderNumber, toman } from "./text.ts";
+import { T } from "./lang.ts";
+import { clock, counted, digits, inMinutes, km, minutes, money, orderNumber } from "./text.ts";
 import { Tracker, type Estimate } from "./tracking.ts";
 import type { Answer, CourierProfile, Hub, LogEntry, Order, Packet, Place, Priority, Stop } from "./types.ts";
 
@@ -176,7 +177,7 @@ export class FleetService {
   private tell(order: Order, now: number, text: string): void {
     this.messages.push({ at: now, order: order.id, text });
     if (this.messages.length > 300) this.messages.shift();
-    this.log({ at: now, topic: "order", level: "info", line: "POST /v1/messages", order: order.id, body: { order: order.id, channel: "sms", text: text.replace(faDigits(order.code), "••••") } });
+    this.log({ at: now, topic: "order", level: "info", line: "POST /v1/messages", order: order.id, body: { order: order.id, channel: "sms", text: text.replace(digits(order.code), "••••") } });
   }
 
   /** Everything a restart must not lose. Positions come from the phones again. */
@@ -226,7 +227,7 @@ export class FleetService {
         const metres = distance(tracker.fix!.lng, tracker.fix!.lat, packet.lng, packet.lat);
         this.log({
           at: now, topic: "alert", level: "warn", line: "EVENT position.refused", courier: profile.id, body: { courier: profile.id, metres: Math.round(metres), reason: "impossible_speed" },
-          text: `GPS ${profile.name} ناگهان ${km(metres)} پرید. این نقطه پذیرفته نشد.`,
+          text: T(`GPS for ${profile.name} suddenly jumped ${km(metres)}. The position was rejected.`, `GPS ${profile.name} ناگهان ${km(metres)} پرید. این نقطه پذیرفته نشد.`),
         });
       }
       return;
@@ -239,7 +240,7 @@ export class FleetService {
       this.log({
         at: now, topic: "alert", level: "good", line: "EVENT courier.signal_back", courier: profile.id,
         body: { courier: profile.id, silent_seconds: Math.round(guess.silence), guess_error_metres: Math.round(error) },
-        text: `ارتباط ${profile.name} پس از ${minutes(guess.silence)} برگشت. خطای حدس سامانه ${km(error)} بود.`,
+        text: T(`Contact with ${profile.name} is back after ${inMinutes(guess.silence)}. The estimated position was off by ${km(error)}.`, `ارتباط ${profile.name} پس از ${minutes(guess.silence)} برگشت. خطای حدس سامانه ${km(error)} بود.`),
       });
     }
     if (verdict === "off_route" && courier.stops[0]) {
@@ -462,17 +463,17 @@ export class FleetService {
   assign(orderId: string, courierId: string, version: number, now: number): Answer {
     const order = this.orders.get(orderId);
     const courier = this.couriers.get(courierId);
-    if (!order || !courier?.onDuty) return refuse(404, "این سفارش یا سفیر پیدا نشد.");
+    if (!order || !courier?.onDuty) return refuse(404, T("This order or courier was not found.", "این سفارش یا سفیر پیدا نشد."));
     if (order.version !== version) {
       const holder = order.courier ? this.couriers.get(order.courier)!.profile.name : null;
-      return refuse(409, holder ? `همین حالا همکارتان این سفارش را به ${holder} سپرد.` : "این سفارش همین حالا تغییر کرد. دوباره نگاه کنید.");
+      return refuse(409, holder ? T(`A colleague just gave this order to ${holder}.`, `همین حالا همکارتان این سفارش را به ${holder} سپرد.`) : T("This order has just changed. Please take another look.", "این سفارش همین حالا تغییر کرد. دوباره نگاه کنید."));
     }
-    if (order.status !== "waiting" && order.status !== "assigned") return refuse(409, "این سفارش دیگر در انبار نیست.");
+    if (order.status !== "waiting" && order.status !== "assigned") return refuse(409, T("This order is no longer at the hub.", "این سفارش دیگر در انبار نیست."));
     if (order.courier === courierId) return { ok: true };
     const runner = this.runner(courier, now);
     const result = insert(runner, runner.stops, this.job(order), this.travel);
     if (!result) {
-      return refuse(422, order.priority === "fresh" && !courier.profile.cold ? `${courier.profile.name} یخچال ندارد و این سفارش فاسدشدنی است.` : `در خودروی ${courier.profile.name} جا نیست.`);
+      return refuse(422, order.priority === "fresh" && !courier.profile.cold ? T(`${courier.profile.name} has no refrigerator, and this order is perishable.`, `${courier.profile.name} یخچال ندارد و این سفارش فاسدشدنی است.`) : T(`${courier.profile.name} has no room for this order.`, `در خودروی ${courier.profile.name} جا نیست.`));
     }
     if (order.courier) this.unassign(order, now);
     order.courier = courierId;
@@ -508,12 +509,12 @@ export class FleetService {
   pickup(courierId: string, now: number): Answer {
     const courier = this.couriers.get(courierId)!;
     const [stop] = courier.stops;
-    if (stop?.kind !== "pickup") return refuse(409, "اینجا چیزی برای تحویل گرفتن نیست.");
+    if (stop?.kind !== "pickup") return refuse(409, T("There is nothing to pick up here.", "اینجا چیزی برای تحویل گرفتن نیست."));
     for (const id of stop.orders) {
       const order = this.orders.get(id)!;
       order.pickedUpAt = now;
       this.change(order, "on_board", now);
-      this.tell(order, now, `سفارش شما از ${order.shop} راه افتاد. کد تحویل: ${faDigits(order.code)}`);
+      this.tell(order, now, T(`Your order from ${order.shop} is on its way. Delivery code: ${digits(order.code)}`, `سفارش شما از ${order.shop} راه افتاد. کد تحویل: ${digits(order.code)}`));
     }
     this.leave(courier, now);
     return { ok: true };
@@ -528,34 +529,34 @@ export class FleetService {
     if (known) return known;
     const order = this.orders.get(input.order);
     const courier = this.couriers.get(input.courier);
-    if (!order || !courier || order.courier !== input.courier) return refuse(404, "این سفارش در فهرست این سفیر نیست.");
-    if (order.status !== "on_board") return refuse(409, order.status === "delivered" ? "این سفارش قبلاً تحویل شده است." : "این سفارش لغو شده است.");
-    if (order.locked) return refuse(423, "این سفارش قفل است و فقط مدیر می‌تواند آن را باز کند.");
+    if (!order || !courier || order.courier !== input.courier) return refuse(404, T("This order is not on this courier’s list.", "این سفارش در فهرست این سفیر نیست."));
+    if (order.status !== "on_board") return refuse(409, order.status === "delivered" ? T("This order has already been delivered.", "این سفارش قبلاً تحویل شده است.") : T("This order has been canceled.", "این سفارش لغو شده است."));
+    if (order.locked) return refuse(423, T("This order is locked, and only a manager can unlock it.", "این سفارش قفل است و فقط مدیر می‌تواند آن را باز کند."));
     const metres = distance(input.lng, input.lat, order.to.lng, order.to.lat);
     const far = metres > DOOR_METRES + Math.min(input.accuracy, 80);
     const { name } = courier.profile;
     if (input.code === null || input.code !== order.code) {
       const wrong = input.code !== null;
       if (wrong) order.wrongCodes += 1;
-      if (far) order.review = `${name} تحویل را در ${km(metres)} مقصد ثبت کرد.`;
+      if (far) order.review = T(`${name} tried to mark the order as delivered ${km(metres)} from the address.`, `${name} تحویل را در ${km(metres)} مقصد ثبت کرد.`);
       if (order.wrongCodes >= WRONG_CODE_LIMIT) {
         order.locked = true;
-        order.review = `کد تحویل ${faDigits(String(WRONG_CODE_LIMIT))} بار اشتباه وارد شد.`;
+        order.review = T(`The wrong delivery code was entered ${digits(String(WRONG_CODE_LIMIT))} times.`, `کد تحویل ${digits(String(WRONG_CODE_LIMIT))} بار اشتباه وارد شد.`);
       }
       order.version += 1;
       this.log({
         at: now, topic: far || order.locked ? "alert" : "order", level: far || order.locked ? "bad" : "warn", line: `POST /v1/orders/${order.id}/deliver → ${far ? "422" : wrong ? "403" : "428"}`,
         courier: courier.profile.id, order: order.id, body: { order: order.id, metres_from_door: Math.round(metres), code: wrong ? "wrong" : "missing", tries: order.wrongCodes },
-        text: far || order.locked ? `${order.review} سفارش ${orderNumber(order.id)} بسته نشد.` : null,
+        text: far || order.locked ? T(`${order.review} Order ${orderNumber(order.id)} was not closed.`, `${order.review} سفارش ${orderNumber(order.id)} بسته نشد.`) : null,
       });
-      if (order.locked) return refuse(423, "کد پنج بار اشتباه بود. سفارش قفل شد و مدیر خبر دارد.");
+      if (order.locked) return refuse(423, T("The code was wrong five times. The order is locked, and a manager has been told.", "کد پنج بار اشتباه بود. سفارش قفل شد و مدیر خبر دارد."));
       return far
-        ? refuse(422, `${wrong ? "کد درست نیست و تا مقصد" : "تا مقصد"} ${km(metres)} مانده است. بدون کد مشتری بسته نمی‌شود.`)
-        : refuse(wrong ? 403 : 428, wrong ? `کد درست نیست. ${faDigits(String(WRONG_CODE_LIMIT - order.wrongCodes))} بار دیگر می‌شود امتحان کرد.` : "کد تحویل را از مشتری بگیرید.");
+        ? refuse(422, T(`${wrong ? "The code is wrong, and the address is" : "The address is"} still ${km(metres)} away. The order can’t be closed without the customer’s code.`, `${wrong ? "کد درست نیست و تا مقصد" : "تا مقصد"} ${km(metres)} مانده است. بدون کد مشتری بسته نمی‌شود.`))
+        : refuse(wrong ? 403 : 428, wrong ? T(`The code is wrong. ${counted(WRONG_CODE_LIMIT - order.wrongCodes, "try", "tries")} left.`, `کد درست نیست. ${digits(String(WRONG_CODE_LIMIT - order.wrongCodes))} بار دیگر می‌شود امتحان کرد.`) : T("Ask the customer for the delivery code.", "کد تحویل را از مشتری بگیرید."));
     }
     order.closedAt = now;
     order.eta = null;
-    if (far) order.review = `کد درست بود، ولی ${km(metres)} دورتر از مقصد وارد شد.`;
+    if (far) order.review = T(`The code was correct, but it was entered ${km(metres)} from the address.`, `کد درست بود، ولی ${km(metres)} دورتر از مقصد وارد شد.`);
     courier.tally.delivered += 1;
     courier.tally.firstTry += 1;
     if (now > order.promisedAt) courier.tally.late += 1;
@@ -587,14 +588,14 @@ export class FleetService {
   /** The customer changes their mind. A parcel that is on the road goes back to the closest hub. */
   cancel(orderId: string, now: number): Answer<{ fee: number; hub: string | null }> {
     const order = this.orders.get(orderId);
-    if (!order) return refuse(404, "این سفارش پیدا نشد.");
+    if (!order) return refuse(404, T("This order was not found.", "این سفارش پیدا نشد."));
     if (order.status === "waiting") {
       order.closedAt = now;
       this.change(order, "cancelled", now);
       return { ok: true, fee: 0, hub: null };
     }
     const courier = this.couriers.get(order.courier ?? "");
-    if (!courier || (order.status !== "assigned" && order.status !== "on_board")) return refuse(409, "این سفارش دیگر قابل لغو نیست.");
+    if (!courier || (order.status !== "assigned" && order.status !== "on_board")) return refuse(409, T("This order can no longer be canceled.", "این سفارش دیگر قابل لغو نیست."));
     if (order.status === "assigned") {
       order.closedAt = now;
       order.eta = null;
@@ -617,9 +618,9 @@ export class FleetService {
     this.log({
       at: now, topic: "alert", level: "warn", line: "EVENT order.cancelled_on_the_road", order: order.id, courier: courier.profile.id,
       body: { order: order.id, hub: hub.id, metres: Math.round(metres), return_fee_rial: order.returnFee },
-      text: `سفارش ${orderNumber(order.id)} در راه لغو شد. ${courier.profile.name} آن را به ${hub.label} برمی‌گرداند.`,
+      text: T(`Order ${orderNumber(order.id)} was canceled on the way. ${courier.profile.name} is taking it back to the ${hub.label}.`, `سفارش ${orderNumber(order.id)} در راه لغو شد. ${courier.profile.name} آن را به ${hub.label} برمی‌گرداند.`),
     });
-    this.tell(order, now, `سفارش شما لغو شد. هزینهٔ برگشت ${toman(order.returnFee)} است و بقیهٔ پول برمی‌گردد.`);
+    this.tell(order, now, T(`Your order was canceled. The return fee is ${money(order.returnFee)}, and the rest will be refunded.`, `سفارش شما لغو شد. هزینهٔ برگشت ${money(order.returnFee)} است و بقیهٔ پول برمی‌گردد.`));
     return { ok: true, fee: order.returnFee, hub: hub.id };
   }
 
@@ -685,10 +686,10 @@ export class FleetService {
     this.log({
       at: now, topic: "alert", level: "bad", line: "EVENT sla.breach_predicted", order: order.id, courier: courier.profile.id,
       body: { order: order.id, promised_at: iso(order.promisedAt), expected_at: iso(order.eta!), gift_rial: order.gift },
-      text: `سفارش ${orderNumber(order.id)} حدود ${minutes(late)} دیر می‌رسد. به مشتری خبر داده شد.`,
+      text: T(`Order ${orderNumber(order.id)} will be about ${inMinutes(late)} late. The customer has been told.`, `سفارش ${orderNumber(order.id)} حدود ${minutes(late)} دیر می‌رسد. به مشتری خبر داده شد.`),
     });
-    const gift = order.gift > 0 ? ` برای جبران، ${toman(order.gift)} تخفیف برای خرید بعدی شما ثبت شد.` : "";
-    this.tell(order, now, `ببخشید، به خاطر ترافیک سفارش شما حدود ساعت ${faDigits(clock(order.eta!))} می‌رسد.${gift}`);
+    const gift = order.gift > 0 ? T(` To make up for it, you have ${money(order.gift)} off your next order.`, ` برای جبران، ${money(order.gift)} تخفیف برای خرید بعدی شما ثبت شد.`) : "";
+    this.tell(order, now, T(`Sorry, your order is delayed by traffic. It should arrive around ${clock(order.eta!)}.${gift}`, `ببخشید، به خاطر ترافیک سفارش شما حدود ساعت ${digits(clock(order.eta!))} می‌رسد.${gift}`));
   }
 
   tick(now: number): void {
@@ -702,7 +703,7 @@ export class FleetService {
       this.log({
         at: now, topic: "alert", level: signal === "lost" ? "bad" : "warn", courier: id, line: `EVENT courier.${signal === "lost" ? "signal_lost" : "dead_reckoning"}`,
         body: { courier: id, silent_seconds: Math.round(silence) },
-        text: signal === "lost" ? `از ${name} مدتی است خبری نیست. با او تماس بگیرید.` : `ارتباط ${name} قطع شد. جای او از روی مسیر و سرعتش حدس زده می‌شود.`,
+        text: signal === "lost" ? T(`There has been no word from ${name} for a while. Please call them.`, `از ${name} مدتی است خبری نیست. با او تماس بگیرید.`) : T(`Contact with ${name} was lost. Their position is now estimated from the route and speed.`, `ارتباط ${name} قطع شد. جای او از روی مسیر و سرعتش حدس زده می‌شود.`),
       });
     }
     this.schedule(now);

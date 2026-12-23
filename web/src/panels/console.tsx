@@ -1,6 +1,6 @@
 import { CircleStop, ExternalLink, Pause, Play } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
-import { clock, fa } from "../../../core/text.ts";
+import { clock, counted, num } from "../../../core/text.ts";
 import type { LogEntry } from "../../../core/types.ts";
 import { SCENARIOS, type ScenarioId } from "../../../sim/scenarios.ts";
 import { useDesk } from "../desk.ts";
@@ -8,20 +8,21 @@ import { useEngine } from "../engine.ts";
 import { TONE } from "../look.ts";
 import { SAMPLES } from "../samples.ts";
 import { Tabs, toned } from "../ui.tsx";
+import { T } from "../../../core/lang.ts";
 
 const STEP_TONE = { info: "#9bacc9", good: TONE.route, warn: TONE.late, bad: TONE.urgent };
 
 const TABS = [
-  { id: "faults", label: "شبیه‌سازی خطاهای پرتکرار ناوگان" },
-  { id: "log", label: "جریان لاگ‌های تله‌متری وب‌سوکت" },
-  { id: "code", label: "مقایسهٔ کد قبل و بعد" },
+  { id: "faults", label: T("Common fleet failures", "شبیه‌سازی خطاهای پرتکرار ناوگان") },
+  { id: "log", label: T("Live WebSocket log", "جریان لاگ‌های تله‌متری وب‌سوکت") },
+  { id: "code", label: T("Code before and after", "مقایسهٔ کد قبل و بعد") },
 ] as const;
 export type ConsoleTab = (typeof TABS)[number]["id"];
 
 export function ConsolePanel({ tab, onTab: setTab }: { tab: ConsoleTab; onTab: (tab: ConsoleTab) => void }) {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="no-bar flex-none overflow-x-auto px-3 pb-2"><Tabs items={[...TABS]} value={tab} onChange={setTab} label="بخش‌های کنسول" prefix="console" /></div>
+      <div className="no-bar flex-none overflow-x-auto px-3 pb-2"><Tabs items={[...TABS]} value={tab} onChange={setTab} label={T("Console sections", "بخش‌های کنسول")} prefix="console" /></div>
       <div id="console-panel" role="tabpanel" aria-labelledby={`console-tab-${tab}`} className="flex min-h-0 flex-1 flex-col">
         {tab === "faults" ? <Faults /> : tab === "log" ? <Log /> : <Code onTry={() => { setTab("faults"); }} />}
       </div>
@@ -73,12 +74,12 @@ function Faults() {
         })}
       </ul>
       <div className="wide:overflow-y-auto" aria-live="polite">
-        {!run ? <p className="p-2 text-[0.8125rem] leading-7 text-muted">یک خطا را انتخاب کنید. همان اتفاق روی نقشه می‌افتد و قدم‌به‌قدم می‌بینید سامانه چه می‌کند. عددهای آخر هر سناریو در همان اجرا اندازه گرفته می‌شوند.</p> : (
+        {!run ? <p className="p-2 text-[0.8125rem] leading-7 text-muted">{T("Choose a failure. It happens on the map, and you can follow what the system does step by step. The numbers at the end of each scenario are measured during that run.", "یک خطا را انتخاب کنید. همان اتفاق روی نقشه می‌افتد و قدم‌به‌قدم می‌بینید سامانه چه می‌کند. عددهای آخر هر سناریو در همان اجرا اندازه گرفته می‌شوند.")}</p> : (
           <>
             <div className="flex items-center gap-2 pb-1">
-              <p className="text-[0.8125rem] font-semibold">{run.done ? "تمام شد" : "در حال اجرا روی نقشه"}</p>
+              <p className="text-[0.8125rem] font-semibold">{run.done ? T("Finished", "تمام شد") : T("Running on the map", "در حال اجرا روی نقشه")}</p>
               {!run.done && <span className="relative size-2 rounded-full bg-route" style={toned(TONE.route)}><span className="pulse" /></span>}
-              <button type="button" className="button button-bare ms-auto" onClick={stop}><CircleStop size={15} aria-hidden />{run.done ? "پاک کردن" : "توقف"}</button>
+              <button type="button" className="button button-bare ms-auto" onClick={stop}><CircleStop size={15} aria-hidden />{run.done ? T("Clear", "پاک کردن") : T("Stop", "توقف")}</button>
             </div>
             <ol>
               {run.steps.map((step, i) => (
@@ -90,8 +91,8 @@ function Faults() {
             </ol>
             {run.ours && (
               <dl className="rise mt-1 grid gap-2 text-[0.8125rem] leading-6 side:grid-cols-2 max-wide:grid-cols-1">
-                <div className="rounded-control border border-line/70 px-3 py-2"><dt className="font-semibold text-muted">با روش معمول</dt><dd className="text-soft">{run.usual}</dd></div>
-                <div className="rounded-control border border-route/50 bg-route/5 px-3 py-2"><dt className="font-semibold text-route">در این سامانه</dt><dd>{run.ours}</dd></div>
+                <div className="rounded-control border border-line/70 px-3 py-2"><dt className="font-semibold text-muted">{T("With the usual approach", "با روش معمول")}</dt><dd className="text-soft">{run.usual}</dd></div>
+                <div className="rounded-control border border-route/50 bg-route/5 px-3 py-2"><dt className="font-semibold text-route">{T("With this system", "در این سامانه")}</dt><dd>{run.ours}</dd></div>
               </dl>
             )}
           </>
@@ -101,7 +102,7 @@ function Faults() {
   );
 }
 
-const TOPICS = [{ id: "all", label: "همه" }, { id: "location", label: "موقعیت" }, { id: "order", label: "سفارش" }, { id: "dispatch", label: "دیسپچ" }, { id: "alert", label: "هشدار" }] as const;
+const TOPICS = [{ id: "all", label: T("All", "همه") }, { id: "location", label: T("Location", "موقعیت") }, { id: "order", label: T("Order", "سفارش") }, { id: "dispatch", label: T("Dispatch", "دیسپچ") }, { id: "alert", label: T("Alert", "هشدار") }] as const;
 
 function Log() {
   const engine = useEngine();
@@ -112,11 +113,11 @@ function Log() {
   return (
     <>
       <div className="flex flex-none flex-wrap items-center gap-2 px-3 pb-2">
-        <div className="switch" role="group" aria-label="نوع پیام">{TOPICS.map((item) => <button key={item.id} type="button" aria-pressed={topic === item.id} onClick={() => { setTopic(item.id); }}>{item.label}</button>)}</div>
-        <button type="button" className="button button-quiet" onClick={() => { setFrozen(frozen ? null : [...engine.log]); }}>{frozen ? <><Play size={15} aria-hidden />ادامه</> : <><Pause size={15} aria-hidden />نگه داشتن</>}</button>
-        <p className="ms-auto text-xs text-muted">{fa(engine.rate)} پیام در ثانیه</p>
+        <div className="switch" role="group" aria-label={T("Message type", "نوع پیام")}>{TOPICS.map((item) => <button key={item.id} type="button" aria-pressed={topic === item.id} onClick={() => { setTopic(item.id); }}>{item.label}</button>)}</div>
+        <button type="button" className="button button-quiet" onClick={() => { setFrozen(frozen ? null : [...engine.log]); }}>{frozen ? <><Play size={15} aria-hidden />{T("Resume", "ادامه")}</> : <><Pause size={15} aria-hidden />{T("Pause", "نگه داشتن")}</>}</button>
+        <p className="ms-auto text-xs text-muted">{T(`${counted(engine.rate, "message")} per second`, `${num(engine.rate)} پیام در ثانیه`)}</p>
       </div>
-      <ul dir="ltr" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 font-mono text-xs leading-6" aria-label="پیام‌های زنده">
+      <ul dir="ltr" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3 font-mono text-xs leading-6" aria-label={T("Live messages", "پیام‌های زنده")}>
         {list.map((entry) => (
           <li key={entry.id} className="border-b border-line/40">
             <button type="button" aria-expanded={open === entry.id} className="flex w-full gap-3 text-start hover:bg-raised/60" onClick={() => { if (!frozen) setFrozen([...engine.log]); setOpen(open === entry.id ? null : entry.id); }}>
@@ -156,10 +157,10 @@ function Code({ onTry }: { onTry: () => void }) {
   const { usual, ours } = sample.measure(engine);
   return (
     <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-3">
-      <div className="switch no-bar max-w-full overflow-x-auto" role="group" aria-label="کدام کد">{SAMPLES.map((item) => <button key={item.id} type="button" aria-pressed={item.id === id} onClick={() => { setId(item.id); }}>{item.title}</button>)}</div>
+      <div className="switch no-bar max-w-full overflow-x-auto" role="group" aria-label={T("Which code", "کدام کد")}>{SAMPLES.map((item) => <button key={item.id} type="button" aria-pressed={item.id === id} onClick={() => { setId(item.id); }}>{item.title}</button>)}</div>
       <p className="max-w-[75ch] py-2 text-[0.8125rem] leading-6 text-soft">{sample.problem}</p>
       <div className="grid gap-3 wide:grid-cols-2">
-        {([["کد معمول", sample.before, usual, "border-line/70", "core/legacy.ts"], ["کد این سامانه", sample.after, ours, "border-route/50", sample.file]] as const).map(([title, code, text, border, file]) => (
+        {([[T("The usual code", "کد معمول"), sample.before, usual, "border-line/70", "core/legacy.ts"], [T("This system’s code", "کد این سامانه"), sample.after, ours, "border-route/50", sample.file]] as const).map(([title, code, text, border, file]) => (
           <figure key={title} className={`flex min-w-0 flex-col rounded-control border ${border}`}>
             <figcaption className="flex items-baseline justify-between gap-2 px-3 pt-2 text-[0.8125rem] font-semibold">{title}<bdi dir="ltr" className="font-mono text-xs font-normal text-muted">{file}</bdi></figcaption>
             <p className="px-3 pb-2 text-xs leading-6 text-soft">{text}</p>
@@ -169,8 +170,8 @@ function Code({ onTry }: { onTry: () => void }) {
       </div>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-xs leading-6 text-muted">
         {sample.note && <span className="max-w-[80ch]">{sample.note}</span>}
-        {sample.scenario && <button type="button" className="button button-quiet" onClick={() => { onTry(); start(sample.scenario!); }}><Play size={14} aria-hidden />اجرای سناریوی آن</button>}
-        <a href="https://github.com/Adelehshafi/fleet-dispatch-demo" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-ink">همهٔ کد در گیت‌هاب<ExternalLink size={12} aria-hidden /></a>
+        {sample.scenario && <button type="button" className="button button-quiet" onClick={() => { onTry(); start(sample.scenario!); }}><Play size={14} aria-hidden />{T("Run its scenario", "اجرای سناریوی آن")}</button>}
+        <a href="https://github.com/Adelehshafi/fleet-dispatch-demo" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-4 hover:text-ink">{T("All the code on GitHub", "همهٔ کد در گیت‌هاب")}<ExternalLink size={12} aria-hidden /></a>
       </p>
     </div>
   );

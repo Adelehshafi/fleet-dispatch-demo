@@ -1,3 +1,4 @@
+import { T } from "../core/lang.ts";
 import type { NewOrder } from "../core/service.ts";
 import type { Packet, Priority } from "../core/types.ts";
 
@@ -7,19 +8,19 @@ export class BadInput extends Error {}
 type Fields = Record<string, unknown>;
 
 export function fields(value: unknown): Fields {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new BadInput("یک شیء JSON لازم است.");
+  if (typeof value !== "object" || value === null || Array.isArray(value)) throw new BadInput(T("A JSON object is required.", "یک شیء JSON لازم است."));
   return value as Fields;
 }
 
 export function number(from: Fields, name: string, least: number, most: number): number {
   const value = from[name];
-  if (typeof value !== "number" || !Number.isFinite(value) || value < least || value > most) throw new BadInput(`مقدار ${name} باید عددی بین ${String(least)} و ${String(most)} باشد.`);
+  if (typeof value !== "number" || !Number.isFinite(value) || value < least || value > most) throw new BadInput(T(`${name} must be a number between ${String(least)} and ${String(most)}.`, `مقدار ${name} باید عددی بین ${String(least)} و ${String(most)} باشد.`));
   return value;
 }
 
 export function text(from: Fields, name: string, longest = 80): string {
   const value = from[name];
-  if (typeof value !== "string" || value.trim() === "" || value.length > longest) throw new BadInput(`مقدار ${name} باید متنی تا ${String(longest)} حرف باشد.`);
+  if (typeof value !== "string" || value.trim() === "" || value.length > longest) throw new BadInput(T(`${name} must be text of up to ${String(longest)} characters.`, `مقدار ${name} باید متنی تا ${String(longest)} حرف باشد.`));
   return value.trim();
 }
 
@@ -39,7 +40,7 @@ const PRIORITIES: Priority[] = ["express", "normal", "fresh"];
 export function newOrder(value: unknown, now: number): Omit<NewOrder, "to" | "code"> & { lng: number; lat: number; label: string } {
   const from = fields(value);
   const priority = PRIORITIES.find((item) => item === from.priority);
-  if (!priority) throw new BadInput("مقدار priority باید express، normal یا fresh باشد.");
+  if (!priority) throw new BadInput(T("priority must be express, normal, or fresh.", "مقدار priority باید express، normal یا fresh باشد."));
   return {
     id: text(from, "id", 40), shop: text(from, "shop"), customer: text(from, "customer"), hub: text(from, "hub", 20), priority,
     units: number(from, "units", 1, 36), promisedAt: number(from, "promised_at", now, now + 86_400_000 * 2),

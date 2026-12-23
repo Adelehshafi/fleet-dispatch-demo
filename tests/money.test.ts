@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PAYA_LIMIT, emptyTally, isIban, nextPayaRound, payaFile, payaOrders, payout } from "../core/payout.ts";
 import { sampleIban } from "../sim/world.ts";
-import { clock, faDigits, km, minutes, orderNumber, toman } from "../core/text.ts";
+import { clock, counted, inMinutes, km, minutes, money, orderNumber } from "../core/text.ts";
 
 test("nothing gets lost between what was earned, the fee and what is paid", () => {
   for (const metres of [0, 1, 333, 12_345, 98_765]) {
@@ -35,17 +35,17 @@ test("account numbers are checked, and one wrong digit is noticed", () => {
 });
 
 test("the bank file has one line for each payment", () => {
-  const file = payaFile([{ iban: sampleIban(1), name: 'نام "دوم"', net: PAYA_LIMIT + 5 }]);
+  const file = payaFile([{ iban: sampleIban(1), name: 'Sara "Second"', net: PAYA_LIMIT + 5 }]);
   assert.equal(file.split("\r\n").length, 3);
-  assert.match(file, /"نام ""دوم"""/);
+  assert.match(file, /"Sara ""Second"""/);
 });
 
-test("people read Persian digits and words", () => {
-  assert.equal(km(12_430), "۱۲٫۴ کیلومتر");
-  assert.equal(km(430), "۴۳۰ متر");
-  assert.equal(minutes(1440), "۲۴ دقیقه");
-  assert.equal(toman(500_000), "۵۰٬۰۰۰ تومان");
-  assert.equal(orderNumber("ORD-0429"), "۰۴۲۹");
-  assert.equal(faDigits("8429"), "۸۴۲۹");
-  assert.equal(clock(Date.parse("2026-12-22T13:10:00Z")), "۱۶:۴۰");
+test("people read plain English, with dollars at the sample rate", () => {
+  assert.deepEqual([km(12_430), km(430), km(4)], ["12.4 km", "430 m", "less than 10 m"]);
+  assert.deepEqual([minutes(1440), inMinutes(1440), inMinutes(20)], ["24 min", "24 minutes", "1 minute"]);
+  assert.deepEqual([minutes(7200), minutes(10_740)], ["2 hr", "2 hr 59 min"]);
+  assert.deepEqual([counted(1, "order"), counted(1200, "order"), counted(2, "try", "tries")], ["1 order", "1,200 orders", "2 tries"]);
+  assert.equal(money(500_000), "$2.00");
+  assert.equal(orderNumber("ORD-0429"), "0429");
+  assert.equal(clock(Date.parse("2026-12-22T13:10:00Z")), "4:40\u00a0PM");
 });

@@ -44,7 +44,7 @@ export interface BaseData {
 
 /** The streets as drawings; made once and shared by both maps. */
 export function baseData(city: City): BaseData {
-  const { edges, names } = city;
+  const { edges, shown } = city;
   const groups = new Map<string, number[]>();
   const alleys = new Map<number, Line[]>();
   const tunnels: Line[] = [];
@@ -58,7 +58,7 @@ export function baseData(city: City): BaseData {
       else alleys.set(cell, [pairs(edges.line[edge]!)]);
       continue;
     }
-    const key = `${road}|${names[edges.name[edge]!]!}`;
+    const key = `${road}|${shown[edges.name[edge]!]!}`;
     const list = groups.get(key);
     if (list) list.push(edge);
     else groups.set(key, [edge]);

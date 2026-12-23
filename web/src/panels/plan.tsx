@@ -5,12 +5,13 @@ import { useDesk } from "../desk.ts";
 import { useEngine } from "../engine.ts";
 import { TONE, isLate, stateOf } from "../look.ts";
 import { toned } from "../ui.tsx";
+import { T } from "../../../core/lang.ts";
 
 const PAST = 5 * 60_000;
 const QUARTER = 15 * 60_000;
 
 /**
- * One line for every courier, from now (right) into the next two hours (left).
+ * One line for every courier, from now into the next two hours, in the direction the text runs.
  * A mark shows each promised time; for the chosen courier a line shows how much time is left until it.
  */
 export function PlanPanel({ hours = 2 }: { hours?: number }) {
@@ -27,7 +28,7 @@ export function PlanPanel({ hours = 2 }: { hours?: number }) {
           <div className="sticky top-0 z-4 flex h-6 bg-panel text-xs text-muted">
             <span className="w-24 flex-none" />
             <div className="relative flex-1 overflow-hidden" aria-hidden>
-              {ticks.map((at) => <span key={at} className={`absolute translate-x-1/2 ${(at / QUARTER) % 2 === 0 ? "" : "max-side:hidden"}`} style={{ insetInlineStart: place(at) }}>{clock(at)}</span>)}
+              {ticks.map((at) => <span key={at} className={`absolute whitespace-nowrap ltr:-translate-x-1/2 rtl:translate-x-1/2 ${(at / QUARTER) % 2 === 0 ? "" : "max-side:hidden"}`} style={{ insetInlineStart: place(at) }}>{clock(at)}</span>)}
             </div>
           </div>
           <div aria-hidden className="pointer-events-none absolute inset-y-6 end-0 start-24">
@@ -38,10 +39,10 @@ export function PlanPanel({ hours = 2 }: { hours?: number }) {
         </div>
       </div>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line/60 px-4 py-1.5 text-xs text-soft">
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[3px] bg-assigned" />گرفتن بسته</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[3px] bg-route" />تحویل</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-0.5 bg-soft" />وقت قول</span>
-        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[3px] bg-late" />دیر می‌رسد</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[3px] bg-assigned" />{T("Pickup", "گرفتن بسته")}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[3px] bg-route" />{T("Delivery", "تحویل")}</span>
+        <span className="flex items-center gap-1.5"><span className="h-3 w-0.5 bg-soft" />{T("Promised time", "وقت قول")}</span>
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-3 rounded-[3px] bg-late" />{T("Running late", "دیر می‌رسد")}</span>
       </p>
     </div>
   );
@@ -69,8 +70,8 @@ function Row({ courier, place, end }: { courier: Courier; place: (at: number) =>
           const order = stop.kind === "drop" ? engine.service.orders.get(stop.orders[0]!)! : null;
           const late = order !== null && isLate(order);
           const color = late || stop.kind === "return" ? TONE.late : stop.kind === "pickup" ? TONE.assigned : TONE.route;
-          const what = order ? `سفارش ${orderNumber(order.id)}، ${stop.label}` : `${stop.kind === "return" ? "برگشت به" : "گرفتن بسته از"} ${stop.label}`;
-          const when = order ? `می‌رسد ${clock(at)}، قول ${clock(order.promisedAt)}${late ? `، ${minutes((at - order.promisedAt) / 1000)} دیر` : ""}` : `می‌رسد ${clock(at)}`;
+          const what = order ? T(`Order ${orderNumber(order.id)}, ${stop.label}`, `سفارش ${orderNumber(order.id)}، ${stop.label}`) : T(`${stop.kind === "return" ? "Return to" : "Pick up at"} ${stop.label}`, `${stop.kind === "return" ? "برگشت به" : "گرفتن بسته از"} ${stop.label}`);
+          const when = order ? T(`arrives ${clock(at)}, promised by ${clock(order.promisedAt)}${late ? `, ${minutes((at - order.promisedAt) / 1000)} late` : ""}`, `می‌رسد ${clock(at)}، قول ${clock(order.promisedAt)}${late ? `، ${minutes((at - order.promisedAt) / 1000)} دیر` : ""}`) : T(`arrives ${clock(at)}`, `می‌رسد ${clock(at)}`);
           return (
             <span key={`${stop.kind}${stop.orders.join()}`} style={toned(color)}>
               {order && (over === i || desk.selection.order === order.id || chosen) && (
@@ -78,7 +79,7 @@ function Row({ courier, place, end }: { courier: Courier; place: (at: number) =>
               )}
               {order && order.promisedAt < end && <span aria-hidden className={`absolute top-1/2 h-3 w-0.5 -translate-y-1/2 rounded ${over === i || chosen || late ? "bg-ink" : "bg-muted/50"}`} style={{ insetInlineStart: place(order.promisedAt) }} />}
               <button
-                type="button" aria-label={`${what}، ${when}`}
+                type="button" aria-label={T(`${what}, ${when}`, `${what}، ${when}`)}
                 className={`absolute top-1/2 z-2 h-3.5 min-w-2 -translate-y-1/2 rounded-[4px] outline-offset-1 after:absolute after:-inset-1.5 ${desk.selection.order !== null && order?.id === desk.selection.order ? "ring-2 ring-ink" : ""}`}
                 style={{ background: "var(--tone)", insetInlineStart: place(at), width: width(at, at + stop.service * 1000) }}
                 onPointerEnter={() => { setOver(i); }} onPointerLeave={() => { setOver(null); }} onFocus={() => { setOver(i); }} onBlur={() => { setOver(null); }}

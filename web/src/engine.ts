@@ -1,5 +1,6 @@
 import { createContext, use, useSyncExternalStore } from "react";
 import cityFile from "../../data/city.json";
+import namesFile from "../../data/names-en.json";
 import { readCity, type City, type CityFile } from "../../core/city.ts";
 import { Network } from "../../core/network.ts";
 import type { LogEntry, Order } from "../../core/types.ts";
@@ -144,7 +145,7 @@ export class Engine {
 }
 
 export async function createEngine(): Promise<Engine> {
-  return new Engine(await readCity(cityFile as unknown as CityFile));
+  return new Engine(await readCity(cityFile as unknown as CityFile, namesFile));
 }
 
 export const EngineContext = createContext<Engine | null>(null);

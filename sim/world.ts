@@ -1,5 +1,6 @@
 import { distance } from "../core/city.ts";
 import { metresAfter, rushHour, secondsTo, spotOn, type Network, type Route, junctionAhead } from "../core/network.ts";
+import { T, isFa } from "../core/lang.ts";
 import { nextFixIn } from "../core/polling.ts";
 import { FleetService } from "../core/service.ts";
 import { speedAt } from "../core/tracking.ts";
@@ -82,10 +83,10 @@ export class World {
       const node = network.nearest(...hub.at);
       return { ...hub, node, lng: network.city.lng[node]!, lat: network.city.lat[node]! };
     }));
-    const { edges, names, connected } = network.city;
+    const { edges, names, shown, connected } = network.city;
     for (let edge = 0; edge < edges.count; edge += 1) {
       const name = names[edges.name[edge]!]!;
-      if (edges.road[edge]! < 2 || edges.road[edge] === 4 || edges.tunnel[edge] === 1 || edges.from[edge]! >= connected || name.length < 3 || name.length > 24 || !/^[\u0600-\u06ff\u200c\s]+$/.test(name)) continue;
+      if (edges.road[edge]! < 2 || edges.road[edge] === 4 || edges.tunnel[edge] === 1 || edges.from[edge]! >= connected || name.length < 3 || name.length > 24 || !/^[\u0600-\u06ff\u200c\s]+$/.test(name) || shown[edges.name[edge]!] === "") continue;
       this.doors.push({ node: edges.from[edge]!, name: edges.name[edge]! });
     }
     COURIERS.forEach((courier, i) => {
@@ -122,12 +123,14 @@ export class World {
 
   // ---------------------------------------------------------------- orders
 
-  place(node: number, name: string): Place {
-    const { lng, lat, quarters } = this.network.city;
+  /** `street` is an index in the names of the city. */
+  place(node: number, street: number): Place {
+    const { lng, lat, quarters, shown } = this.network.city;
     const [x, y] = [lng[node]!, lat[node]!];
     const near = quarters.reduce((best, quarter) => (distance(x, y, quarter.lng, quarter.lat) < distance(x, y, best.lng, best.lat) ? quarter : best));
-    const street = /^(خیابان|بلوار|بزرگراه|میدان|کوچه|کوی|بن|پل|شهرک|گذر|راه)/.test(name) ? name : `خیابان ${name}`;
-    return { node, lng: x, lat: y, label: `${street}، ${near.name}` };
+    const name = shown[street]! || T("", "اصلی");
+    const full = !isFa || /^(خیابان|بلوار|بزرگراه|میدان|کوچه|کوی|بن|پل|شهرک|گذر|راه)/.test(name) ? name : `خیابان ${name}`;
+    return { node, lng: x, lat: y, label: full === "" ? near.name : `${full}${T(",", "،")} ${near.name}` };
   }
 
   /** The closest address to a point somebody touched on the map. */
@@ -135,7 +138,7 @@ export class World {
     const { city } = this.network;
     const metres = (node: number) => distance(lng, lat, city.lng[node]!, city.lat[node]!);
     const door = this.doors.reduce((best, item) => (metres(item.node) < metres(best.node) ? item : best));
-    return this.place(door.node, city.names[door.name]!);
+    return this.place(door.node, door.name);
   }
 
   order(): Order | null {
@@ -149,7 +152,7 @@ export class World {
       const metres = distance(hub.lng, hub.lat, this.network.city.lng[door.node]!, this.network.city.lat[door.node]!);
       if (metres > reach || metres < 700) continue;
       const [least, most] = shop.units;
-      return this.add({ shop: shop.name, hub: hub.id, priority: shop.priority, to: this.place(door.node, this.network.city.names[door.name]!), units: least + Math.floor(this.random() * (most - least + 1)) });
+      return this.add({ shop: shop.name, hub: hub.id, priority: shop.priority, to: this.place(door.node, door.name), units: least + Math.floor(this.random() * (most - least + 1)) });
     }
     return null;
   }
@@ -324,13 +327,13 @@ export class World {
     const hub = this.service.hub(hubId);
     const phone = this.join(profile, hub);
     const node = this.network.nearest(...to);
-    const { edges, names } = this.network.city;
+    const { edges } = this.network.city;
     const door = this.doors.find((item) => item.node === node);
     const street = door?.name ?? edges.name[edges.from.indexOf(node)] ?? 0;
     const way = this.network.route(hub.node, node, profile.kind)!;
     const along = startAt(way);
     const order = this.add({
-      shop: SHOPS.find((shop) => shop.priority === priority)!.name, hub: hub.id, to: this.place(node, names[street]! || "اصلی"), priority, units: 1,
+      shop: SHOPS.find((shop) => shop.priority === priority)!.name, hub: hub.id, to: this.place(node, street), priority, units: 1,
       promisedIn: way.seconds - secondsTo(way, along) + slack,
     });
     this.service.assign(order.id, profile.id, order.version, this.now);

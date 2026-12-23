@@ -35,7 +35,7 @@ async function call(path: string, { as = token("dispatcher"), body }: { as?: str
   const answer = await fetch(url + path, { method: body === undefined ? "GET" : "POST", headers: { authorization: `Bearer ${as}` }, body: body === undefined ? null : typeof body === "string" ? body : JSON.stringify(body) });
   return { status: answer.status, body: (await answer.json()) as Record<string, unknown> };
 }
-const order = (id: string, change: object = {}) => ({ id, shop: "کتاب‌فروشی", customer: "مشتری آزمایشی", hub: "HUB-VA", priority: "normal", units: 1, promised_at: now + 3 * 3_600_000, lng: 51.42, lat: 35.772, address: "خیابان آزمایش", ...change });
+const order = (id: string, change: object = {}) => ({ id, shop: "Bookstore", customer: "Test Customer", hub: "HUB-VA", priority: "normal", units: 1, promised_at: now + 3 * 3_600_000, lng: 51.42, lat: 35.772, address: "Test Street", ...change });
 
 /** A WebSocket that remembers what it heard. */
 function listen(path: string, as: string) {

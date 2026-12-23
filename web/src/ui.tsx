@@ -1,5 +1,6 @@
 import { Motorbike, Snowflake, Truck, Van, type LucideProps } from "lucide-react";
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { T } from "../../core/lang.ts";
 import type { VehicleKind } from "../../core/network.ts";
 import { TONE, type Tone } from "./look.ts";
 
@@ -22,7 +23,7 @@ export interface TabItem<T extends string> {
 /** Tabs with arrow keys, as the ARIA practices describe them. */
 export function Tabs<T extends string>({ items, value, onChange, label, prefix, className = "switch" }: { items: TabItem<T>[]; value: T; onChange: (id: T) => void; label: string; prefix: string; className?: string }) {
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = { ArrowLeft: 1, ArrowRight: -1 }[event.key];
+    const step = { ArrowLeft: T(-1, 1), ArrowRight: T(1, -1) }[event.key];
     if (!step) return;
     event.preventDefault();
     const next = items[(items.findIndex((item) => item.id === value) + step + items.length) % items.length]!;

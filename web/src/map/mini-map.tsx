@@ -7,6 +7,7 @@ import type { Engine } from "../engine.ts";
 import { VehicleIcon } from "../ui.tsx";
 import { baseStyle, type BaseData } from "./base.ts";
 import { hasWebGl, prepareWorker, restOf, sharedBase } from "./fleet-map.ts";
+import { T } from "../../../core/lang.ts";
 
 const REACH = 5200;
 
@@ -73,10 +74,10 @@ export function MiniMap({ engine, order, kind }: { engine: Engine; order: string
   }, [engine, order, rider, works]);
   if (!works) return null;
   return (
-    <div className="relative h-56 overflow-hidden bg-[#f3f5f9]" role="img" aria-label="جای سفیر و مسیر او تا شما">
+    <div className="relative h-56 overflow-hidden bg-[#f3f5f9]" role="img" aria-label={T("The courier’s position and route to you", "جای سفیر و مسیر او تا شما")}>
       <div ref={box} className="h-full" />
       {createPortal(<span className="grid size-10 place-items-center rounded-full border-3 border-white bg-[#1f6fe0] text-white shadow-lg"><VehicleIcon kind={kind} size={20} /></span>, rider)}
-      <span className="absolute bottom-0.5 end-2 rounded bg-white/80 px-1 text-[0.625rem] leading-4 text-[#3d4c69]">© مشارکت‌کنندگان OpenStreetMap</span>
+      <span className="absolute bottom-0.5 end-2 rounded bg-white/80 px-1 text-[0.625rem] leading-4 text-[#3d4c69]">{T("© OpenStreetMap contributors", "© مشارکت‌کنندگان OpenStreetMap")}</span>
     </div>
   );
 }

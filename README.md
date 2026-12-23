@@ -1,115 +1,102 @@
-<div dir="rtl">
+# Delivery Dispatch and Live Fleet Tracking
 
-# توزیع سفارش و ردیابی لحظه‌ای ناوگان
+FleetFlow gives each order to the best courier, plans routes on the real streets of Tehran, and shows every courier live, to both the dispatcher and the customer.
 
-سفارش‌ها را به بهترین سفیر می‌سپارد، روی خیابان‌های واقعی تهران مسیر می‌دهد و جای هر سفیر را زنده نشان می‌دهد؛ هم برای مدیر، هم برای مشتری.
+**[Open the live demo](https://adelehshafi.github.io/fleet-dispatch-demo/)** · [فارسی](README.fa.md)
 
-**[دیدن نسخهٔ زنده](https://adelehshafi.github.io/fleet-dispatch-demo/)**
+![Live fleet map](docs/map.jpg)
 
-![نقشهٔ زندهٔ ناوگان](docs/map.jpg)
+> The couriers, customers, stores, account numbers, and traffic are made up. The live demo runs on static hosting without a server: the same dispatch code runs in your browser, and the couriers’ phones are simulated. The real WebSocket server is in the `server` folder. This demo is not connected to any map provider, bank, text message service, or real phone.
 
-> سفیرها، مشتری‌ها، فروشگاه‌ها، شماره‌حساب‌ها و ترافیک ساختگی‌اند. نسخهٔ زنده روی هاست ثابت است و سرور ندارد؛ همان کدِ مرکز توزیع در مرورگر اجرا می‌شود و گوشی سفیرها شبیه‌سازی شده‌اند. سرور واقعی وب‌سوکت در پوشهٔ `server` است. این نمونه به نشان، بلد، بانک، پنل پیامک یا گوشی واقعی وصل نشده است.
+## Where to start
 
-## از کجا شروع کنید
+1. Click **Assign the best couriers**. The result is compared with the “closest courier” approach for the same orders, and **Why these couriers?** explains each choice.
+2. Drag an order onto another courier. Before you drop it, you can see how many minutes it would add to their route.
+3. Open an order that is in progress and choose **Customer view**. On the courier’s phone, enter a wrong code or go offline.
+4. In the console, run one of six failures: a lost signal in a tunnel, a cancellation on the way, a closed expressway, a fake delivery, a GPS jump, or two managers assigning the same order.
+5. **Code before and after** puts the usual code next to the code in this project, with numbers measured on the spot.
 
-1. «تخصیص خودکار بهینه‌ترین سفیر» را بزنید. نتیجه با روش «نزدیک‌ترین سفیر» روی همان سفارش‌ها مقایسه می‌شود و «چرا این سفیرها؟» دلیل هر انتخاب را می‌گوید.
-2. یک سفارش را بکشید و روی سفیر دیگری رها کنید. پیش از رها کردن می‌بینید چند دقیقه به راه او اضافه می‌شود.
-3. یک سفارش «در جریان» را باز کنید و «نمای مشتری» را بزنید. در «گوشی سفیر» کد اشتباه وارد کنید یا اینترنت را قطع کنید.
-4. در کنسول یکی از شش خطا را اجرا کنید: قطعی آنتن در تونل، لغو در راه، بسته شدن بزرگراه، تحویل جعلی، پرش GPS و دو مدیر برای یک سفارش.
-5. «کد قبل و بعد» کد معمول و کد همین پروژه را کنار هم می‌گذارد، با عددهایی که همان لحظه اندازه گرفته می‌شوند.
+![Assignment result and courier schedule](docs/dispatch.jpg)
 
-![نتیجهٔ تخصیص و برنامهٔ سفیرها](docs/dispatch.jpg)
+## Problems, solutions, and their tests
 
-## خطاها، راه‌حل و تست هر کدام
-
-| خطا | راه‌حل | تست |
+| Problem | Solution | Test |
 |---|---|---|
-| سفارش به سفیری می‌رسد که روی نقشه نزدیک است، نه در خیابان | زمان رانندگی روی خیابان‌های واقعی، با یک‌طرفه‌ها، ترافیک و ممنوعیت موتور در تونل‌های بلند | [streets](tests/streets.test.ts) |
-| «نزدیک‌ترین همسایه» مسیرهای طولانی و تأخیر می‌سازد | هر سفارش جایی از برنامهٔ سفیرها می‌نشیند که کمترین رانندگی و تأخیر را اضافه کند، و بعد برنامه بهتر می‌شود | [dispatch](tests/dispatch.test.ts)، ۲۰۰ روز تصادفی |
-| در تونل نقشه یخ می‌زند | جای سفیر روی ادامهٔ مسیرش حدس زده می‌شود و دایره‌ای اندازهٔ تردید را نشان می‌دهد | [tracking](tests/tracking.test.ts) و [scenarios](tests/scenarios.test.ts) |
-| پیام قدیمی یا پرش GPS سفیر را جابه‌جا می‌کند | شمارهٔ ترتیب هر پیام و رد کردن سرعت ناممکن | [tracking](tests/tracking.test.ts) |
-| دو مدیر یک سفارش را به دو سفیر می‌دهند | هر سفارش شمارهٔ نسخه دارد؛ نفر دوم پاسخ ۴۰۹ می‌گیرد | [server](tests/server.test.ts)، با دو درخواست هم‌زمان |
-| سفیر از دور «تحویل شد» می‌زند یا کد را حدس می‌زند | کد مشتری، فاصله تا در خانه و قفل پس از پنج کد اشتباه | [service](tests/service.test.ts) |
-| گوشی یک تحویل را چند بار می‌فرستد | کلید یکتا برای هر درخواست | [service](tests/service.test.ts) |
-| سرور خاموش و روشن می‌شود | سفارش‌ها و برنامهٔ سفیرها همان لحظه ذخیره می‌شوند و جای سفیرها هر ۵ ثانیه یک‌جا | [server](tests/server.test.ts)، با قطع اتصال و راه‌اندازی دوباره |
-| مشتری نشانی دیگران را می‌بیند | جای سفیر فقط وقتی دیده می‌شود که نوبت همان مشتری باشد | [service](tests/service.test.ts) |
+| An order goes to the courier who is closest on the map, not by road | Driving times on real streets, including one-way rules, traffic, and the motorcycle ban in long tunnels | [streets](tests/streets.test.ts) |
+| Choosing the nearest neighbor creates long routes and delays | Each order goes where it adds the least driving and delay to a courier’s schedule, and then the whole schedule is improved | [dispatch](tests/dispatch.test.ts), 200 random days |
+| The map freezes in a tunnel | The courier’s position is estimated along the planned route, and a circle shows the uncertainty | [tracking](tests/tracking.test.ts) and [scenarios](tests/scenarios.test.ts) |
+| An old message or a GPS jump moves the courier | Every message has a sequence number, and impossible speeds are rejected | [tracking](tests/tracking.test.ts) |
+| Two managers give the same order to two couriers | Every order has a version number, so the second manager gets a 409 response | [server](tests/server.test.ts), with two simultaneous requests |
+| A courier taps “Delivered” from far away or guesses the code | A customer code, a distance check, and a lock after five wrong codes | [service](tests/service.test.ts) |
+| A phone sends the same delivery several times | A unique key for every request | [service](tests/service.test.ts) |
+| The server restarts | Orders and schedules are saved immediately, and courier positions are saved together every 5 seconds | [server](tests/server.test.ts), with a dropped connection and a restart |
+| A customer sees other people’s addresses | The courier’s position is visible only when that customer’s delivery is next | [service](tests/service.test.ts) |
 
-کد «قبل» فقط در [core/legacy.ts](core/legacy.ts) است و سامانه از آن استفاده نمی‌کند. تست‌ها و کنسول آن را اجرا می‌کنند تا تفاوت دیده شود.
+The “before” code exists only in [core/legacy.ts](core/legacy.ts), and the system never uses it. The tests and the console run it to show the difference.
 
-![نمای مشتری روی گوشی](docs/phone.jpg)
+![Customer view on a phone](docs/phone.jpg)
 
-## تصمیم‌های فنی
+## Technical decisions
 
-- **یک کد برای سرور و صفحه.** قانون‌ها در `core` هستند و به مرورگر، پایگاه داده یا وب‌سوکت وابسته نیستند. به همین دلیل نسخهٔ زنده همان منطقی را نشان می‌دهد که سرور اجرا می‌کند.
-- **مسیرها از قبل حساب می‌شوند.** نقشه حدود ۶۷ هزار تقاطع دارد. برای هر مقصد یک بار زمان رسیدن از همه‌جا حساب و نگه‌داری می‌شود، پس مقایسهٔ همهٔ سفیرها فقط خواندن چند عدد است.
-- **Haversine کافی نیست.** این فرمول خمیدگی زمین را درست می‌کند، نه یک‌طرفه‌ها و بزرگراه‌ها را. برای محدودهٔ انبار و فاصله تا در خانه استفاده می‌شود، نه برای انتخاب سفیر.
-- **پایگاه داده با هر پیام درگیر نمی‌شود.** آخرین جای سفیرها در حافظه است. اگر چند سرور لازم شود، همین نقش را Redis با `GEOADD` و `GEOSEARCH` می‌گیرد؛ [`GEORADIUS` از نسخهٔ ۶٫۲ کنار گذاشته شده است](https://redis.io/docs/latest/commands/georadiusbymember). این نمونه با یک سرور کار می‌کند و Redis ندارد.
-- **گوشی خودش تصمیم می‌گیرد کی GPS بخواند.** سفیر ایستاده دقیقه‌ای یک بار، نزدیک مقصد هر ۳ ثانیه، و با باتری کم نصف همیشه.
-- **توکن در نشانی اینترنتی نیست.** نشانی‌ها در لاگ سرورها می‌مانند، پس توکن وب‌سوکت در سربرگ فرستاده می‌شود. کد تحویل هم در لاگ و در پاسخ‌های مدیر نیست.
-- **پایا درگاه پرداخت نیست.** حواله‌ها در چند نوبت روز و دسته‌ای می‌روند. سامانه فایل پرداخت می‌سازد، شمارهٔ شبا را بررسی می‌کند و مبلغ‌های بالاتر از سقف را تقسیم می‌کند.
+- **One codebase for the server and the page.** The rules live in `core` and do not depend on a browser, a database, or WebSocket. That is why the live demo shows the same logic the server runs.
+- **Routes are calculated in advance.** The map has about 67,000 intersections. The travel time from everywhere to each destination is calculated once and kept, so comparing all couriers takes only a few lookups.
+- **Haversine is not enough.** The formula corrects for the curve of the earth, not for one-way streets and expressways. It is used for hub areas and the distance to the door, never for choosing a courier.
+- **The database is not touched by every message.** The latest courier positions are kept in memory. With several servers, Redis would take over this role with `GEOADD` and `GEOSEARCH`; [`GEORADIUS` has been deprecated since version 6.2](https://redis.io/docs/latest/commands/georadiusbymember). This demo runs on one server and does not include Redis.
+- **The phone decides when to read the GPS.** Once a minute when the courier is standing still, every 3 seconds near the destination, and half as often when the battery is low.
+- **No tokens in URLs.** Addresses end up in server logs, so the WebSocket token is sent in a header. Delivery codes never appear in logs or in responses to managers.
+- **Paya is not a payment gateway.** Paya is the Iranian interbank system that settles transfers in batches, several times a day. The system creates the payment file in Iranian rials, validates the IBANs, and splits amounts above the limit.
+- **Two languages, one build.** The page opens in English and switches to Persian, including the reading direction, numbers, dates, and currency. Amounts are stored in rials and shown in US dollars at a sample rate in English.
 
-![کد معمول و کد این سامانه](docs/code.jpg)
+![The usual code and the code in this system](docs/code.jpg)
 
-## اجرا
+## Run it yourself
 
-Node 24.2 یا تازه‌تر لازم است. صفحهٔ شبیه‌سازی‌شده:
-
-</div>
+You need Node 24.2 or later. For the simulated page:
 
 ```bash
 npm install
 npm run dev
 ```
 
-<div dir="rtl">
-
-سرور واقعی، با ۱۴ گوشی آزمایشی که روی خیابان‌ها رانندگی می‌کنند:
-
-</div>
+For the real server, with 14 test phones driving through the streets:
 
 ```bash
 export FLEET_SECRET=$(openssl rand -hex 32)
 npm run server                      # http://127.0.0.1:8787
-npm run drivers                     # در ترمینال دوم، با همان FLEET_SECRET
-npm run -s server -- token dispatcher   # توکن مدیر برای درخواست‌ها
+npm run drivers                     # in a second terminal, with the same FLEET_SECRET
+npm run -s server -- token dispatcher   # a dispatcher token for your requests
 ```
 
-<div dir="rtl">
+Server messages are in English. Set `FLEET_LANG=fa` for Persian.
 
-| نشانی | کار |
+| Address | Purpose |
 |---|---|
-| `POST /v1/orders` | ثبت سفارش |
-| `POST /v1/dispatch` | تخصیص خودکار همهٔ سفارش‌های منتظر |
-| `POST /v1/orders/{id}/assign` | سپردن دستی، با شمارهٔ نسخه |
-| `POST /v1/orders/{id}/cancel` | لغو، با هزینهٔ برگشت |
-| `POST /v1/orders/{id}/deliver` | تحویل با کد مشتری |
-| `GET /v1/fleet` و `WSS /v1/fleet/stream` | وضعیت و جریان زنده برای مدیر |
-| `WSS /v1/fleet/couriers/{id}/location` | موقعیت از گوشی سفیر |
-| `GET /v1/track` و `WSS /v1/track` | صفحهٔ مشتری |
+| `POST /v1/orders` | Create an order |
+| `POST /v1/dispatch` | Assign all waiting orders automatically |
+| `POST /v1/orders/{id}/assign` | Assign an order by hand, with its version number |
+| `POST /v1/orders/{id}/cancel` | Cancel an order, with a return fee |
+| `POST /v1/orders/{id}/deliver` | Complete a delivery with the customer’s code |
+| `GET /v1/fleet` and `WSS /v1/fleet/stream` | Fleet status and live updates for the dispatcher |
+| `WSS /v1/fleet/couriers/{id}/location` | Positions from a courier’s phone |
+| `GET /v1/track` and `WSS /v1/track` | The customer’s page |
 
-تست‌ها:
-
-</div>
+Tests:
 
 ```bash
-npm run check           # نوع‌ها، سبک کد، تست‌ها و ساخت صفحه
-npm run test:browser    # همان صفحه در Chromium، از ۳۲۰ تا ۲۵۶۰ پیکسل
+npm run check           # types, linting, tests, and the page build
+npm run test:browser    # the same page in Chromium, from 320 to 2560 pixels
 ```
 
-<div dir="rtl">
+## What this demo does not include
 
-## چه چیزی در این نمونه نیست
+- A real courier app for Android and iOS. The phones are simulated.
+- Live traffic. The evening rush is modeled from the type of each street; a real deployment would need data from a traffic provider.
+- Sending text messages or money. The messages and the payment file are created but never sent.
+- Several servers at once, or tests with thousands of couriers. The tests use 14 couriers and three connected phones.
+- A dispatcher page connected to the server. The page uses the simulator in the browser, not the `server` folder.
 
-- برنامهٔ واقعی گوشی سفیر برای اندروید و iOS. گوشی‌ها شبیه‌سازی شده‌اند.
-- ترافیک زنده. شلوغی ساعت عصر از روی نوع خیابان ساخته شده؛ برای کار واقعی باید داده از سرویسی مثل نشان یا بلد گرفته شود.
-- ارسال پیامک و واریز پول. متن پیام و فایل پرداخت ساخته می‌شوند، ولی جایی فرستاده نمی‌شوند.
-- چند سرور هم‌زمان و آزمایش با هزاران سفیر. تست‌ها با ۱۴ سفیر و سه گوشی متصل انجام شده‌اند.
-- صفحهٔ مدیر به شبیه‌ساز داخل مرورگر وصل است، نه به سرور پوشهٔ `server`.
+## Credits
 
-## منابع
-
-- نقشه: [© مشارکت‌کنندگان OpenStreetMap](https://www.openstreetmap.org/copyright)، با مجوز [ODbL](https://opendatacommons.org/licenses/odbl/). روش ساختن آن در [data/README.md](data/README.md) است.
-- نقشه‌کشی با [MapLibre GL JS](https://maplibre.org/)، قلم [وزیرمتن](https://github.com/rastikerdar/vazirmatn) با مجوز OFL.
-- ممنوعیت موتور در تونل‌های شهری تهران: [خودرو۴۵](https://khodro45.com/mag/driving-car-tunnel). سقف پایا: [جیبیت](https://jibit.ir/blog/paya).
-
-</div>
+- Map: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [ODbL](https://opendatacommons.org/licenses/odbl/). See [data/README.md](data/README.md) for how it was built.
+- Map rendering by [MapLibre GL JS](https://maplibre.org/). Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn), under the OFL.
+- Motorcycle ban in Tehran’s city tunnels: [Khodro45](https://khodro45.com/mag/driving-car-tunnel) (in Persian). Paya limit: [Jibit](https://jibit.ir/blog/paya) (in Persian).

@@ -1,4 +1,5 @@
 /** Reads data/city.json: the streets of central and northern Tehran as a graph. */
+import { isFa } from "./lang.ts";
 
 export const ROAD_CLASSES = ["trunk", "primary", "secondary", "tertiary", "link", "residential"] as const;
 export type RoadClass = (typeof ROAD_CLASSES)[number];
@@ -11,6 +12,12 @@ export interface CityFile {
   streets: string;
   names: string[];
   quarters: [name: string, x: number, y: number, big: number][];
+}
+
+/** data/names-en.json: the English name for the Persian one. Small streets often have none. */
+export interface EnglishNames {
+  streets: Record<string, string>;
+  quarters: Record<string, string>;
 }
 
 export interface City {
@@ -35,6 +42,8 @@ export interface City {
     line: Float64Array[];
   };
   names: string[];
+  /** The same list as people read it. In English, a street without a known name is empty. */
+  shown: string[];
   parks: number[][][];
   water: number[][][];
   /** Big roads around the area; there is no routing there. */
@@ -63,7 +72,7 @@ async function inflate(base64: string): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-export async function readCity(file: CityFile): Promise<City> {
+export async function readCity(file: CityFile, english: EnglishNames): Promise<City> {
   const bytes = await inflate(file.streets);
   let at = 0;
   const unsigned = () => {
@@ -173,9 +182,10 @@ export async function readCity(file: CityFile): Promise<City> {
     connected,
     edges,
     names: file.names,
+    shown: isFa ? file.names : file.names.map((name) => english.streets[name] ?? ""),
     parks,
     water,
     outskirts,
-    quarters: file.quarters.map(([name, qx, qy, big]) => ({ name, lng: toLng(qx), lat: toLat(qy), big: big === 1 })),
+    quarters: file.quarters.map(([name, qx, qy, big]) => ({ name: isFa ? name : (english.quarters[name] ?? name), lng: toLng(qx), lat: toLat(qy), big: big === 1 })),
   };
 }

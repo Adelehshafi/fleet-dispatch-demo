@@ -1,5 +1,6 @@
 import { Map as MapLibre, Marker, setWorkerUrl, type ExpressionSpecification, type GeoJSONSource } from "maplibre-gl";
 import workerCode from "maplibre-gl/dist/maplibre-gl-worker.mjs?raw";
+import { T } from "../../../core/lang.ts";
 import type { DispatchReport } from "../../../core/service.ts";
 import type { Route } from "../../../core/network.ts";
 import type { Mark } from "../../../sim/scenarios.ts";
@@ -24,6 +25,10 @@ export interface Padding {
   bottom: number;
   left: number;
 }
+
+/** Panels follow the direction of the text, the map does not: `start` is the right side in Persian. */
+export const sides = (start: number, end: number): Pick<Padding, "left" | "right"> => T({ left: start, right: end }, { right: start, left: end });
+export const endOf = (padding: Padding): number => T(padding.right, padding.left);
 
 const EMPTY: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
 
@@ -87,7 +92,7 @@ export class FleetMap {
     this.map = new MapLibre({
       container, style: baseStyle("night", sharedBase(engine)), center: [51.4065, 35.752], zoom: 11.6, pitch: 38, minZoom: 9.6, maxZoom: 17.5,
       maxBounds: [[50.7, 35.35], [52.1, 36.1]], attributionControl: false, maxPitch: 60, fadeDuration: 150, dragRotate: true,
-      locale: { "Map.Title": "نقشهٔ ناوگان", "Marker.Title": "نشان نقشه" },
+      locale: { "Map.Title": T("Fleet map", "نقشهٔ ناوگان"), "Marker.Title": T("Map marker", "نشان نقشه") },
     });
     this.map.touchPitch.enable();
     this.map.on("load", () => {

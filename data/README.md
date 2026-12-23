@@ -35,3 +35,15 @@ The large roads around the area, only for drawing, `outskirts.json`:
 way["highway"~"^(motorway|trunk|primary|secondary)$"](35.560,51.080,35.900,51.720);
 out tags geom;
 ```
+
+## English names
+
+`names-en.json` gives the English name for each Persian one and is available under the same license. The street names come from the `name:en` tags of OpenStreetMap, collected with this query:
+
+```
+[out:csv("name:fa","name","name:en","highway";false;"|")][timeout:90];
+way["highway"]["name:en"](35.655,51.330,35.822,51.490);
+out;
+```
+
+They were then tidied: one spelling for words such as Street, Alley, and Expressway, correct ordinal numbers, and no diacritics. Names that did not match the Persian were left out, and streets that have only a number were named from that number. A street without an English name has no label on the English map. The names of the quarters were checked and shortened by hand.
