@@ -100,3 +100,7 @@ npm run test:browser    # the same page in Chromium, from 320 to 2560 pixels
 - Map: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [ODbL](https://opendatacommons.org/licenses/odbl/). See [data/README.md](data/README.md) for how it was built.
 - Map rendering by [MapLibre GL JS](https://maplibre.org/). Font: [Vazirmatn](https://github.com/rastikerdar/vazirmatn), under the OFL.
 - Motorcycle ban in Tehran’s city tunnels: [Khodro45](https://khodro45.com/mag/driving-car-tunnel) (in Persian). Paya limit: [Jibit](https://jibit.ir/blog/paya) (in Persian).
+
+## License
+
+The code is available under the [MIT License](LICENSE). Map data © OpenStreetMap contributors (ODbL) and the bundled font keep their own licenses.
